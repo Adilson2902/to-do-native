@@ -1,4 +1,4 @@
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useRef, useState} from 'react';
 import {StatusBar, View, Text, ScrollView} from 'react-native';
 import {styles} from './styles';
 import Header from './Components/Header';
@@ -16,41 +16,35 @@ function App(): JSX.Element {
 
   const listCompleted = list.filter(i => i.check).length;
 
-  const handleAddList = useCallback(
-    (title: string) => {
-      setList([...list, {id: list.length + 1, title, check: false}]);
-    },
-    [list],
-  );
+  const nextId = useRef(1);
 
-  const handleEdit = useCallback(
-    (id: number) => {
-      const newlist = [...list];
-      const object = newlist.find(i => i.id === id);
+  const handleAddList = useCallback((title: string) => {
+    const cleanTitle = title.trim();
+    if (!cleanTitle) return;
+    const id = nextId.current++;
+    setList(current => [...current, {id, title: cleanTitle, check: false}]);
+  }, []);
 
-      if (object) {
-        object.check = !object.check;
+  const handleEdit = useCallback((id: number) => {
+    setList(current =>
+      current.map(item =>
+        item.id === id ? {...item, check: !item.check} : item,
+      ),
+    );
+  }, []);
 
-        setList(newlist);
-      }
-    },
-    [list],
-  );
-
-  const handleDeletedList = useCallback(
-    (id: number) => {
-      setList(list.filter(i => i.id !== id));
-    },
-    [list],
-  );
+  const handleDeletedList = useCallback((id: number) => {
+    setList(current => current.filter(item => item.id !== id));
+  }, []);
 
   const renderList = useCallback(() => {
     if (list.length > 0) {
       return (
-        <ScrollView>
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {list.map(i => {
             return (
               <ItemList
+                key={i.id}
                 id={i.id}
                 title={i.title}
                 check={i.check}
@@ -78,7 +72,7 @@ function App(): JSX.Element {
               <Text style={styles.textNumber}>{list.length}</Text>
             </View>
             <View style={styles.rowView}>
-              <Text style={styles.textConcluded}>Concluidas</Text>
+              <Text style={styles.textConcluded}>Concluídas</Text>
               <Text style={styles.textNumber}>{listCompleted}</Text>
             </View>
           </View>
